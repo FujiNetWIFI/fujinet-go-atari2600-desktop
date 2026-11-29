@@ -183,6 +183,7 @@ static void extra_tests(a2600debug *d)
 
     /* expressions */
     a2600debug_write(d, 0x80, 0x5c);
+    a2600debug_write(d, 0x81, 0x00);    /* @ reads a word, and CONFIG uses $81 */
     check(a2600debug_eval(d, "$10+2", &val, err, sizeof err) == 0 && val == 0x12, "eval: hex arithmetic");
     check(a2600debug_eval(d, "@$80", &val, err, sizeof err) == 0 && val == 0x5c, "eval: @addr reads memory");
     check(a2600debug_eval(d, "nosuchlabel+", &val, err, sizeof err) == -1 && err[0], "eval: an error has a message");
