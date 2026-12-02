@@ -43,7 +43,7 @@
 
 find_package(Git QUIET)
 
-# stella, fork branch fujinet-go-a2600 (c237affe6, on add-fujinet-support
+# stella, fork branch fujinet-go-a2600 (38b3c91c9, on add-fujinet-support
 # 93bced464): "Add FujiNet support", "embed default config, add ability to specify config rom", "FujiNet: blits
 # 15-19 from fn-2600", "FujiNet: CONFIG with colour, a frame, a selection
 # bar and sound" and "FujiNet: wake the cart's worker under its mutex" --
@@ -58,8 +58,10 @@ find_package(Git QUIET)
 # but longer failed to mount with "BOOT FAILED E5 EE" before 4d35670). Plus
 # one upstream fix: redetectFrameLayout() rewinds its saved state before
 # loading it (the load read zeros, so a game booted on TV format Auto or over
-# FujiNet restarted at PC 0 with RAM cleared).
-set(STELLA_COMMIT "c237affe6a39749b976c179e3219f30fc1a6dffa")
+# FujiNet restarted at PC 0 with RAM cleared), and never runs a live FujiNet
+# client: the pass sent its requests to the real FujiNet, the load could not
+# take them back, and the client's first request afterwards was lost.
+set(STELLA_COMMIT "38b3c91c96ef8d0154d2aba39a0b6c78170729c3")
 set(STELLA_URL "https://github.com/tschak909/stella")
 
 # fujinet-firmware, upstream master (33299489): it has the BoIP idle-wait fix

@@ -105,7 +105,7 @@ modules:
       # src/emucore/OSystem.cxx (the SENTINEL) already here.
       - type: git
         url: https://github.com/tschak909/stella
-        commit: c237affe6a39749b976c179e3219f30fc1a6dffa
+        commit: 38b3c91c96ef8d0154d2aba39a0b6c78170729c3
         dest: third_party/stella
       # Pinned exactly as cmake/Dependencies.cmake. a2600_provide_dependency()
       # skips its own fetch once it finds build.sh (the SENTINEL) already here.

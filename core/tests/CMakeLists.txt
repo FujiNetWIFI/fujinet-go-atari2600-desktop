@@ -160,6 +160,13 @@ target_link_libraries(redetect_test PRIVATE stella_core)
 add_test(NAME redetect COMMAND redetect_test)
 set_tests_properties(redetect PROPERTIES TIMEOUT 60)
 
+# ...but never runs a live FujiNet client: its requests would reach the
+# FujiNet, and the load cannot take them back.
+add_executable(live_redetect_test live_redetect_test.cxx)
+target_link_libraries(live_redetect_test PRIVATE stella_core)
+add_test(NAME live_redetect COMMAND live_redetect_test)
+set_tests_properties(live_redetect PROPERTIES TIMEOUT 60)
+
 # A job posted while the core is phase-locked to the frame clock runs at once
 # (GNOME calls withStella from the thread that ticks).
 add_executable(vsync_jobs_test vsync_jobs_test.cxx)
