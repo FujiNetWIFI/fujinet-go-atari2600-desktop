@@ -61,6 +61,13 @@
     <release version="@PROJECT_VERSION@" date="2026-12-02">
       <description>
         <p>
+          A game started from the Game Lobby is now set up the way a game started from CONFIG is: its controllers, TV format and debugger.
+        </p>
+      </description>
+    </release>
+    <release version="0.10.8" date="2026-12-02">
+      <description>
+        <p>
           A FujiNet client booted from CONFIG, such as the Game Lobby, is no longer run ahead to detect its TV format. Its first request was lost, so the lobby showed a black screen for 12 seconds and then asked for a name it already had.
         </p>
       </description>

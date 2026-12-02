@@ -167,6 +167,13 @@ target_link_libraries(live_redetect_test PRIVATE stella_core)
 add_test(NAME live_redetect COMMAND live_redetect_test)
 set_tests_properties(live_redetect PROPERTIES TIMEOUT 60)
 
+# A game booted by a client that CONFIG booted gets the console's after-boot
+# setup: the client is CONFIG's inner cart, and its swap was never seen.
+add_executable(nested_swap_test nested_swap_test.cxx)
+target_link_libraries(nested_swap_test PRIVATE stella_core)
+add_test(NAME nested_swap COMMAND nested_swap_test)
+set_tests_properties(nested_swap PROPERTIES TIMEOUT 60)
+
 # A job posted while the core is phase-locked to the frame clock runs at once
 # (GNOME calls withStella from the thread that ticks).
 add_executable(vsync_jobs_test vsync_jobs_test.cxx)
