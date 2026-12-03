@@ -58,7 +58,14 @@
     <!-- The CURRENT release templates its version from @PROJECT_VERSION@, so
          it cannot disagree with the tree; past releases are literal. The
          release job checks that this first entry is still a template. -->
-    <release version="@PROJECT_VERSION@" date="2026-12-02">
+    <release version="@PROJECT_VERSION@" date="2026-12-03">
+      <description>
+        <p>
+          CONFIG's picture no longer jumps when the cursor moves on the host list, and no longer rolls while the browser lists a folder, pages or fetches a long name: the screen stays black and steady until the new page is up.
+        </p>
+      </description>
+    </release>
+    <release version="0.10.9" date="2026-12-02">
       <description>
         <p>
           A game started from the Game Lobby is now set up the way a game started from CONFIG is: its controllers, TV format and debugger.
