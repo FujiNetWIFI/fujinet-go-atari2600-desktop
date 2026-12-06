@@ -43,19 +43,20 @@
 
 find_package(Git QUIET)
 
-# stella, fork branch fujinet-go-a2600 (3132c9e25, on add-fujinet-support
+# stella, fork branch fujinet-go-a2600 (460282ae1, on add-fujinet-support
 # 93bced464): "Add FujiNet support", "embed default config, add ability to specify config rom", "FujiNet: blits
 # 15-19 from fn-2600", "FujiNet: CONFIG with colour, a frame, a selection
 # bar and sound" and "FujiNet: wake the cart's worker under its mutex" --
 # the FujiNet cartridge, the SLIP/TCP link, the vendored mailbox protocol
 # (with the path-poke / tile-grid blits and FN_BLIT_MULEMAP, which draws the
 # 2600 M.U.L.E. map) and the embedded CONFIG client
-# (src/emucore/fujinet/FujiConfigROM.hxx, fujinet-config d16b681: frames
-# keep coming, blank, while it talks to the FujiNet, so the picture never
-# rolls; a GAME LOBBY row under the host slots, each row and blit waits to
-# land, a bank switch resets the stack, long names scroll in the browser, and
-# a pick reads the whole filename -- the listing is ellipsized past 30
-# characters, so every dump named like "Zaxxon (USA).a26"
+# (src/emucore/fujinet/FujiConfigROM.hxx, fujinet-config 186f965: WIFI
+# FAILED scans again after a moment; frames keep coming, blank, while it
+# talks to the FujiNet, so the picture never rolls; a GAME LOBBY row under
+# the host slots, each row and blit waits to land, a bank switch resets the
+# stack, long names scroll in the browser, and a pick reads the whole
+# filename -- the listing is ellipsized past 30 characters, so every dump
+# named like "Zaxxon (USA).a26"
 # but longer failed to mount with "BOOT FAILED E5 EE" before 4d35670). Plus
 # one upstream fix: redetectFrameLayout() rewinds its saved state before
 # loading it (the load read zeros, so a game booted on TV format Auto or over
@@ -65,7 +66,7 @@ find_package(Git QUIET)
 # game booted by a client CONFIG booted (the Game Lobby joining a table) is
 # set up as one CONFIG boots: the client is CONFIG's inner cart, and its swap
 # was never seen.
-set(STELLA_COMMIT "3132c9e25f38741fe0da6b4de97a15c7fb9c8ec9")
+set(STELLA_COMMIT "460282ae1bf6bbdd68e1df6b91261bf744e138eb")
 set(STELLA_URL "https://github.com/tschak909/stella")
 
 # fujinet-firmware, upstream master (33299489): it has the BoIP idle-wait fix
