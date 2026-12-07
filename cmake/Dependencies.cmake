@@ -20,9 +20,7 @@
 #                     media factory that selects the host backends); no source
 #                     patches.
 #
-#   fujinet-firmware  Pinned to a public master-plus-one commit (TCP_NODELAY on
-#                     the BoIP socket, which a request/reply bus on loopback
-#                     needs), the same pin fujinet-go-intv-desktop uses. The
+#   fujinet-firmware  Pinned to upstream master (FUJINET_COMMIT below). The
 #                     Atari 2600 bring-up branch (pico/atari-2600) changes
 #                     nothing under lib/, src/ or components_pc/, so the RS232
 #                     PC runtime built here is identical either way; point
@@ -69,11 +67,13 @@ find_package(Git QUIET)
 set(STELLA_COMMIT "460282ae1bf6bbdd68e1df6b91261bf744e138eb")
 set(STELLA_URL "https://github.com/tschak909/stella")
 
-# fujinet-firmware, upstream master (33299489): it has the BoIP idle-wait fix
-# (PR #2247) and the .a26 ROM type (PR #2338) the old fork pin stood in for.
-# Recorded in three places -- here and in both flatpak manifests
-# (build-aux/flatpak/*.yml).
-set(FUJINET_COMMIT "3329948953e6f50410e09822f843271197d09a1f")
+# fujinet-firmware, upstream master (60058508f, 2026-12-06): the BoIP idle-wait
+# fix (PR #2247), the .a26 ROM type (PR #2338), and TCP_NODELAY on N: TCP
+# client sockets (PR #2568) -- without it every netplay input a 2600 client
+# writes waits on the last one's ACK, and a Dodge 'Em match against a real
+# cart paused on a rhythm. Recorded in three places -- here and in both
+# flatpak manifests (build-aux/flatpak/*.yml).
+set(FUJINET_COMMIT "60058508f0b9eded2c24cd7b37800566c82af26a")
 set(FUJINET_URL "https://github.com/FujiNetWIFI/fujinet-firmware")
 
 # a2600_provide_dependency(NAME <n> PATH <p> SENTINEL <file> OVERRIDE <VAR>

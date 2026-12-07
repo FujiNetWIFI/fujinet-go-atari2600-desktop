@@ -58,7 +58,14 @@
     <!-- The CURRENT release templates its version from @PROJECT_VERSION@, so
          it cannot disagree with the tree; past releases are literal. The
          release job checks that this first entry is still a template. -->
-    <release version="@PROJECT_VERSION@" date="2026-12-05">
+    <release version="@PROJECT_VERSION@" date="2026-12-06">
+      <description>
+        <p>
+          The built-in FujiNet now sends network writes without waiting (TCP_NODELAY). Netplay games over the internet, such as Dodge 'Em, no longer pause while each input waits for the last one to be acknowledged.
+        </p>
+      </description>
+    </release>
+    <release version="0.10.11" date="2026-12-05">
       <description>
         <p>
           When WiFi fails to connect, CONFIG now shows WIFI FAILED for two seconds and then scans for networks again, instead of stopping there. SELECT skips WiFi from the connecting and failed screens.

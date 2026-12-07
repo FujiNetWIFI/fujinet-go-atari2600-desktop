@@ -449,6 +449,20 @@ patch("fujinet_pc.cmake", [
     ),
 ])
 
+# --- no -Werror for the embedded build ------------------------------------
+# Upstream builds with -Werror (#1960). This library is built by every CI
+# compiler and every distribution's, and a new warning there must not fail a
+# release: GCC 16 fails upstream's tests/AdamMediaTests.cpp (stringop-overflow)
+# on master 60058508f. The same block as fujinet-go-o2-desktop's.
+patch("fujinet_pc.cmake", [
+    (
+        'add_compile_options(-Werror)\n',
+        'if(NOT FUJINET_EMBEDDED)\n'
+        '    add_compile_options(-Werror)\n'
+        'endif()\n',
+    ),
+])
+
 # --- version_common.py: work without git ----------------------------------
 # The staged tree carries no .git (see stage_local_source), and a submodule
 # checkout could not provide usable metadata here anyway. Two of the helpers
