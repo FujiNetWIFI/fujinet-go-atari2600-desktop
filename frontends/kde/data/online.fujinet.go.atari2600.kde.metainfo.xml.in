@@ -58,7 +58,14 @@
     <!-- The CURRENT release templates its version from @PROJECT_VERSION@, so
          it cannot disagree with the tree; past releases are literal. The
          release job checks that this first entry is still a template. -->
-    <release version="@PROJECT_VERSION@" date="2026-12-06">
+    <release version="@PROJECT_VERSION@" date="2026-12-08">
+      <description>
+        <p>
+          CONFIG now clears the console's RAM and TIA before it starts a game, so a game that reads memory it never sets, such as the Snow White prototype, starts as it would from power-on. A host picked right after WiFi setup now opens at its root.
+        </p>
+      </description>
+    </release>
+    <release version="0.11.0" date="2026-12-06">
       <description>
         <p>
           The built-in FujiNet now sends network writes without waiting (TCP_NODELAY). Netplay games over the internet, such as Dodge 'Em, no longer pause while each input waits for the last one to be acknowledged.
