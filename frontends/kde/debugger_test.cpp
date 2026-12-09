@@ -661,9 +661,17 @@ private slots:
         QPlainTextEdit *v = disasmView();
         QTRY_VERIFY_WITH_TIMEOUT(v->document()->blockCount() > 4, 2000);
         shot(QStringLiteral("bank"));
-        /* a breakpoint set from this view belongs to that bank */
-        QTRY_VERIFY_WITH_TIMEOUT(v->document()->findBlockByNumber(1).text().mid(2, 4).toInt(nullptr, 16) > 0, 2000);
-        const int addr = v->document()->findBlockByNumber(1).text().mid(2, 4).toInt(nullptr, 16);
+        /* a breakpoint set from this view belongs to that bank. The line is the first after the
+         * top that carries an address: a BRK over zeros puts its operand on a line of its own. */
+        auto lineAddr = [v]() {
+            for (int i = 1; i < v->document()->blockCount(); ++i) {
+                const int a = v->document()->findBlockByNumber(i).text().mid(2, 4).toInt(nullptr, 16);
+                if (a > 0) return a;
+            }
+            return 0;
+        };
+        QTRY_VERIFY_WITH_TIMEOUT(lineAddr() > 0, 2000);
+        const int addr = lineAddr();
         clickLine(addr, 0);
         a2600debug_breakpoint bp;
         QCOMPARE(a2600debug_bp_list(m_d, &bp, 1), 1);
