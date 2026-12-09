@@ -41,16 +41,17 @@
 
 find_package(Git QUIET)
 
-# stella, fork branch fujinet-go-a2600-k36 (73333619c, on add-fujinet-support
+# stella, fork branch fujinet-go-a2600 (cbfceb590, on add-fujinet-support
 # 93bced464): "Add FujiNet support", "embed default config, add ability to specify config rom", "FujiNet: blits
 # 15-19 from fn-2600", "FujiNet: CONFIG with colour, a frame, a selection
 # bar and sound" and "FujiNet: wake the cart's worker under its mutex" --
 # the FujiNet cartridge, the SLIP/TCP link, the vendored mailbox protocol
 # (with the path-poke / tile-grid blits and FN_BLIT_MULEMAP, which draws the
 # 2600 M.U.L.E. map) and the embedded CONFIG client
-# (src/emucore/fujinet/FujiConfigROM.hxx, the fujinet-config alt-2600-kernel
-# experiment on ca1820a: every screen on Omegamatrix's 36-column kernel, which
-# the cartridge generates from CONFIG's text, vcs_k36; before it, the boot
+# (src/emucore/fujinet/FujiConfigROM.hxx, fujinet-config fbb9f30: every
+# screen on Omegamatrix's 36-column kernel, which the cartridge generates from
+# CONFIG's text (vcs_k36, fujinet-firmware #2641), and GAME LOBBY boots
+# lobby36.a26; before it, the boot
 # stub clears the TIA and RAM after the swap; a host picked after WiFi setup
 # opens its root; WIFI FAILED scans again after a moment; frames keep
 # coming, blank, while it talks to the FujiNet, so the picture never
@@ -67,7 +68,7 @@ find_package(Git QUIET)
 # game booted by a client CONFIG booted (the Game Lobby joining a table) is
 # set up as one CONFIG boots: the client is CONFIG's inner cart, and its swap
 # was never seen.
-set(STELLA_COMMIT "73333619c0243fe8a5e4cc427185c504ccc6fefa")
+set(STELLA_COMMIT "cbfceb59058b1c525bc8c5246242a253a373da68")
 set(STELLA_URL "https://github.com/tschak909/stella")
 
 # fujinet-firmware, upstream master (60058508f, 2026-12-06): the BoIP idle-wait
