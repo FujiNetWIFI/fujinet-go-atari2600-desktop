@@ -58,7 +58,14 @@
     <!-- The CURRENT release templates its version from @PROJECT_VERSION@, so
          it cannot disagree with the tree; past releases are literal. The
          release job checks that this first entry is still a template. -->
-    <release version="@PROJECT_VERSION@" date="2026-12-08">
+    <release version="@PROJECT_VERSION@" date="2026-12-09">
+      <description>
+        <p>
+          CONFIG now shows 36 columns by 14 rows on every screen, so whole filenames, network names and host names fit, and lower-case letters show as lower case. The keyboard is three rows of 32, and the boot bar is a green band that fills from both sides. GAME LOBBY boots the lobby built for this display. Each character is drawn on alternate frames, so text is softer than before.
+        </p>
+      </description>
+    </release>
+    <release version="0.11.1" date="2026-12-08">
       <description>
         <p>
           CONFIG now clears the console's RAM and TIA before it starts a game, so a game that reads memory it never sets, such as the Snow White prototype, starts as it would from power-on. A host picked right after WiFi setup now opens at its root.
