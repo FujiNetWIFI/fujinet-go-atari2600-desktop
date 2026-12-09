@@ -61,7 +61,7 @@
     <release version="@PROJECT_VERSION@" date="2026-12-09">
       <description>
         <p>
-          CONFIG now shows 36 columns by 14 rows on every screen, so whole filenames, network names and host names fit, and lower-case letters show as lower case. The keyboard is three rows of 32, and the boot bar is a green band that fills from both sides. GAME LOBBY boots the lobby built for this display. Each character is drawn on alternate frames, so text is softer than before.
+          CONFIG now shows 36 columns by 14 rows on every screen, so whole filenames, network names and host names fit, and lower-case letters show as lower case. The keyboard is three rows of 32, and the boot bar is a green band that fills from both sides. GAME LOBBY boots the lobby built for this display. Each character is drawn on alternate frames, so text is softer than before. Games on this display can now color each row's background and the selection bar, and draw card suits: 5 Card Stud's green felt and red bar.
         </p>
       </description>
     </release>
