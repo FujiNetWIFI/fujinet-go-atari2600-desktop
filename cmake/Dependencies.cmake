@@ -54,7 +54,7 @@ find_package(Git QUIET)
 # lobby36.a26; the kernel takes row and selection-bar colors from a client
 # and draws card suits (FN_BLIT_K36BG, fujinet-firmware #2645) and glyphs a
 # client loads from its own ROM (FN_BLIT_K36GLYPH, fujinet-firmware #2646,
-# vendored ahead of its merge: re-vendor from master once it lands); before it,
+# vendored before its merge and identical to master's bddc0aa42); before it,
 # the boot
 # stub clears the TIA and RAM after the swap; a host picked after WiFi setup
 # opens its root; WIFI FAILED scans again after a moment; frames keep
