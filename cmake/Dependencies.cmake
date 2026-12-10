@@ -41,7 +41,7 @@
 
 find_package(Git QUIET)
 
-# stella, fork branch fujinet-go-a2600 (8c376582a, on add-fujinet-support
+# stella, fork branch fujinet-go-a2600 (924420645, on add-fujinet-support
 # 93bced464): "Add FujiNet support", "embed default config, add ability to specify config rom", "FujiNet: blits
 # 15-19 from fn-2600", "FujiNet: CONFIG with colour, a frame, a selection
 # bar and sound" and "FujiNet: wake the cart's worker under its mutex" --
@@ -54,7 +54,9 @@ find_package(Git QUIET)
 # lobby36.a26; the kernel takes row and selection-bar colors from a client
 # and draws card suits (FN_BLIT_K36BG, fujinet-firmware #2645) and glyphs a
 # client loads from its own ROM (FN_BLIT_K36GLYPH, fujinet-firmware #2646,
-# vendored before its merge and identical to master's bddc0aa42); before it,
+# vendored before its merge and identical to master's bddc0aa42), and F6
+# and F4 hybrids, with or without a Super Chip, whose last bank holds the
+# mailbox (fujinet-firmware #2658); before it,
 # the boot
 # stub clears the TIA and RAM after the swap; a host picked after WiFi setup
 # opens its root; WIFI FAILED scans again after a moment; frames keep
@@ -72,16 +74,16 @@ find_package(Git QUIET)
 # game booted by a client CONFIG booted (the Game Lobby joining a table) is
 # set up as one CONFIG boots: the client is CONFIG's inner cart, and its swap
 # was never seen.
-set(STELLA_COMMIT "8c376582a06450ccc06b1d5c8b7d2d26b92e7ea2")
+set(STELLA_COMMIT "924420645080a5e4c6e840c5be19bf25db8fc473")
 set(STELLA_URL "https://github.com/tschak909/stella")
 
-# fujinet-firmware, upstream master (60058508f, 2026-12-06): the BoIP idle-wait
-# fix (PR #2247), the .a26 ROM type (PR #2338), and TCP_NODELAY on N: TCP
+# fujinet-firmware, upstream master (4c73a6ef7, 2026-12-10): the BoIP idle-wait
+# fix (PR #2247), the .a26 ROM type (PR #2338), TCP_NODELAY on N: TCP
 # client sockets (PR #2568) -- without it every netplay input a 2600 client
 # writes waits on the last one's ACK, and a Dodge 'Em match against a real
-# cart paused on a rhythm. Recorded in three places -- here and in both
+# cart paused on a rhythm -- and the F6/F4 hybrid mapper names (PR #2656). Recorded in three places -- here and in both
 # flatpak manifests (build-aux/flatpak/*.yml).
-set(FUJINET_COMMIT "60058508f0b9eded2c24cd7b37800566c82af26a")
+set(FUJINET_COMMIT "4c73a6ef7e179a3a1c71af7bc3b90f205f9035f1")
 set(FUJINET_URL "https://github.com/FujiNetWIFI/fujinet-firmware")
 
 # a2600_provide_dependency(NAME <n> PATH <p> SENTINEL <file> OVERRIDE <VAR>

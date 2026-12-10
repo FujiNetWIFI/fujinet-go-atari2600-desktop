@@ -463,6 +463,21 @@ patch("fujinet_pc.cmake", [
     ),
 ])
 
+# --- no upstream tests for the embedded build -------------------------------
+# build.sh builds and runs upstream's tests/, which the library never uses, and
+# a compiler that rejects one must not fail a release: GCC 16 fails
+# tests/hostStubs.h (no <cstdint>) on master 4c73a6ef7.
+patch("CMakeLists.txt", [
+    (
+        '    enable_testing()\n'
+        '    add_subdirectory(tests)\n',
+        '    if(NOT FUJINET_EMBEDDED)\n'
+        '        enable_testing()\n'
+        '        add_subdirectory(tests)\n'
+        '    endif()\n',
+    ),
+])
+
 # --- version_common.py: work without git ----------------------------------
 # The staged tree carries no .git (see stage_local_source), and a submodule
 # checkout could not provide usable metadata here anyway. Two of the helpers

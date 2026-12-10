@@ -105,13 +105,13 @@ modules:
       # src/emucore/OSystem.cxx (the SENTINEL) already here.
       - type: git
         url: https://github.com/tschak909/stella
-        commit: 8c376582a06450ccc06b1d5c8b7d2d26b92e7ea2
+        commit: 924420645080a5e4c6e840c5be19bf25db8fc473
         dest: third_party/stella
       # Pinned exactly as cmake/Dependencies.cmake. a2600_provide_dependency()
       # skips its own fetch once it finds build.sh (the SENTINEL) already here.
       - type: git
         url: https://github.com/FujiNetWIFI/fujinet-firmware
-        commit: 60058508f0b9eded2c24cd7b37800566c82af26a
+        commit: 4c73a6ef7e179a3a1c71af7bc3b90f205f9035f1
         dest: third_party/fujinet-firmware
       # Same reasoning: the sandboxed build step has no network access, but
       # tools/fujinet/build-fujinet-desktop.sh needs mbedTLS 3.x and
