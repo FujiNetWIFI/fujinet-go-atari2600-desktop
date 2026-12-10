@@ -41,7 +41,7 @@
 
 find_package(Git QUIET)
 
-# stella, fork branch fujinet-go-a2600 (614d40fd3, on add-fujinet-support
+# stella, fork branch fujinet-go-a2600 (8c376582a, on add-fujinet-support
 # 93bced464): "Add FujiNet support", "embed default config, add ability to specify config rom", "FujiNet: blits
 # 15-19 from fn-2600", "FujiNet: CONFIG with colour, a frame, a selection
 # bar and sound" and "FujiNet: wake the cart's worker under its mutex" --
@@ -52,7 +52,9 @@ find_package(Git QUIET)
 # screen on Omegamatrix's 36-column kernel, which the cartridge generates from
 # CONFIG's text (vcs_k36, fujinet-firmware #2641), and GAME LOBBY boots
 # lobby36.a26; the kernel takes row and selection-bar colors from a client
-# and draws card suits (FN_BLIT_K36BG, fujinet-firmware #2645); before it,
+# and draws card suits (FN_BLIT_K36BG, fujinet-firmware #2645) and glyphs a
+# client loads from its own ROM (FN_BLIT_K36GLYPH, fujinet-firmware #2646,
+# vendored ahead of its merge: re-vendor from master once it lands); before it,
 # the boot
 # stub clears the TIA and RAM after the swap; a host picked after WiFi setup
 # opens its root; WIFI FAILED scans again after a moment; frames keep
@@ -70,7 +72,7 @@ find_package(Git QUIET)
 # game booted by a client CONFIG booted (the Game Lobby joining a table) is
 # set up as one CONFIG boots: the client is CONFIG's inner cart, and its swap
 # was never seen.
-set(STELLA_COMMIT "614d40fd35a50d1d71b79f022f36e7f57bb865fe")
+set(STELLA_COMMIT "8c376582a06450ccc06b1d5c8b7d2d26b92e7ea2")
 set(STELLA_URL "https://github.com/tschak909/stella")
 
 # fujinet-firmware, upstream master (60058508f, 2026-12-06): the BoIP idle-wait
