@@ -126,6 +126,7 @@ static struct {
 static int g_map_state = -2;
 static GtkWidget *g_map_button, *g_clear_button, *g_map_hint, *g_show_bindings;
 static GtkWidget *g_target_drop, *g_port_drop[2];
+static GtkWidget *g_keyportari;   /* the KeyPortari check, which spans both ports */
 static GtkWidget *g_pad_box;
 static GtkWidget *g_pad_eff[MAX_PADS];  /* each pad's "plays ..." */
 static int g_pad_row_count;
@@ -1550,12 +1551,20 @@ static void refresh_pads(void)
 static void sync_widgets(void)
 {
     int port;
+    const gboolean kp = a2600session_keyportari_attached(g_session) != 0;
     g_syncing = TRUE;
     for (port = 0; port < 2; port++) {
         const guint want = (guint)a2600session_port_type(g_session, port);
         if (gtk_drop_down_get_selected(GTK_DROP_DOWN(g_port_drop[port])) != want)
             gtk_drop_down_set_selected(GTK_DROP_DOWN(g_port_drop[port]), want);
+        /* the KeyPortari takes both ports while it is attached */
+        if (gtk_widget_get_sensitive(g_port_drop[port]) == kp)
+            gtk_widget_set_sensitive(g_port_drop[port], !kp);
     }
+    if (gtk_check_button_get_active(GTK_CHECK_BUTTON(g_keyportari)) !=
+        (a2600session_keyportari(g_session) != 0))
+        gtk_check_button_set_active(GTK_CHECK_BUTTON(g_keyportari),
+                                    a2600session_keyportari(g_session) != 0);
     g_syncing = FALSE;
 }
 
@@ -1708,6 +1717,14 @@ static void on_target_picked(GObject *obj, GParamSpec *pspec, gpointer udata)
     set_map_state((int)sel - 1);
 }
 
+static void on_keyportari_toggled(GtkCheckButton *b, gpointer udata)
+{
+    (void)udata;
+    if (g_syncing) return;
+    a2600session_set_keyportari(g_session, gtk_check_button_get_active(b));
+    sync_widgets();
+}
+
 static void on_port_type_changed(GObject *obj, GParamSpec *pspec, gpointer udata)
 {
     const int port = GPOINTER_TO_INT(udata);
@@ -1851,6 +1868,14 @@ static void build_window(GtkWindow *parent)
                          GINT_TO_POINTER(port));
         gtk_box_append(GTK_BOX(portrow), g_port_drop[port]);
     }
+    g_keyportari = gtk_check_button_new_with_label("KeyPortari");
+    gtk_widget_set_margin_start(g_keyportari, 16);
+    gtk_widget_set_focus_on_click(g_keyportari, FALSE);
+    gtk_widget_set_tooltip_text(g_keyportari,
+        "A KeyPortari keyboard adapter on both ports: the keyboard types into the 2600. "
+        "It also attaches by itself for a client that asks for one");
+    g_signal_connect(g_keyportari, "toggled", G_CALLBACK(on_keyportari_toggled), NULL);
+    gtk_box_append(GTK_BOX(portrow), g_keyportari);
     gtk_box_append(GTK_BOX(root), portrow);
 
     /* the pad rows: a fixed-height area, so the window never resizes */

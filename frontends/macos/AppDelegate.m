@@ -99,6 +99,7 @@
     NSTimer *_sysactTimer;
 
     NSMenuItem *_colorItem, *_leftDiffItem, *_rightDiffItem;
+    NSMenuItem *_keyportariItem, *_keyportariAutoItem;
 
     NSWindow *_settingsWindow;
     BOOL _sessionDirty;
@@ -230,6 +231,9 @@
         if (a2600session_gamepad_last_event(_session, msg, (int)sizeof msg) > 0)
             [self showToast:[NSString stringWithUTF8String:msg]];
     }
+    char kp[128];
+    if (a2600session_keyportari_take_event(_session, kp, (int)sizeof kp) > 0)
+        [self showToast:[NSString stringWithUTF8String:kp]];
 }
 
 /* The toast: a label over the top of the picture that fades. */
@@ -377,6 +381,10 @@
     _colorItem = [self item:machine title:@"Color (B&W when off)" action:@selector(toggleColor:) key:@""];
     _leftDiffItem = [self item:machine title:@"Left Difficulty A" action:@selector(toggleLeftDiff:) key:@""];
     _rightDiffItem = [self item:machine title:@"Right Difficulty A" action:@selector(toggleRightDiff:) key:@""];
+    [machine addItem:[NSMenuItem separatorItem]];
+    _keyportariItem = [self item:machine title:@"KeyPortari Keyboard" action:@selector(toggleKeyPortari:) key:@""];
+    _keyportariAutoItem = [self item:machine title:@"KeyPortari for Clients That Ask"
+                              action:@selector(toggleKeyPortariAuto:) key:@""];
     [machineItem setSubmenu:machine];
     [bar addItem:machineItem];
 
@@ -431,7 +439,25 @@
         [item setState:a2600session_switch_get(_session, A2600_SW_LEFT_DIFF) ? NSControlStateValueOn : NSControlStateValueOff];
     else if (item == _rightDiffItem)
         [item setState:a2600session_switch_get(_session, A2600_SW_RIGHT_DIFF) ? NSControlStateValueOn : NSControlStateValueOff];
+    else if (item == _keyportariItem)
+        [item setState:a2600session_keyportari(_session) ? NSControlStateValueOn : NSControlStateValueOff];
+    else if (item == _keyportariAutoItem)
+        [item setState:a2600session_keyportari_auto(_session) ? NSControlStateValueOn : NSControlStateValueOff];
     return YES;
+}
+
+- (void)toggleKeyPortari:(id)sender
+{
+    (void)sender;
+    const int on = !a2600session_keyportari(_session);
+    a2600session_set_keyportari(_session, on);
+    [self showToast:(on ? @"KeyPortari attached: the keyboard types into the 2600" : @"KeyPortari detached")];
+}
+
+- (void)toggleKeyPortariAuto:(id)sender
+{
+    (void)sender;
+    a2600session_set_keyportari_auto(_session, !a2600session_keyportari_auto(_session));
 }
 
 /* ---- actions ---------------------------------------------------------------- */

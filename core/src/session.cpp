@@ -96,7 +96,8 @@ int our_type(Controller::Type t)
     case Controller::Type::Joystick:
     case Controller::Type::Genesis:
     case Controller::Type::BoosterGrip:
-    case Controller::Type::Joy2BPlus:   return A2600_CTRL_JOYSTICK;
+    case Controller::Type::Joy2BPlus:
+    case Controller::Type::KeyPortari:  return A2600_CTRL_JOYSTICK;   // its forwarded sticks
     case Controller::Type::Paddles:
     case Controller::Type::PaddlesIAxis:
     case Controller::Type::PaddlesIAxDr: return A2600_CTRL_PADDLES;
@@ -119,19 +120,52 @@ uInt32 stella_format(int f)
   }
 }
 
+void keyportari_note(struct a2600session* s, const char* text)
+{
+  pthread_mutex_lock(&s->kp_mtx);
+  snprintf(s->kp_event, sizeof s->kp_event, "%s", text);
+  pthread_mutex_unlock(&s->kp_mtx);
+}
+
+// Whether the KeyPortari belongs on the console now: attached by hand, or by
+// auto mode for an image that asks for one. A change drops every key held,
+// so nothing is left down on the side it leaves.
+bool keyportari_decide(struct a2600session* s, const Console& console)
+{
+  const ByteSpan image = console.cartridge().getImage();
+  const bool tagged = a2600session_image_wants_keyportari(image.data(), image.size()) != 0;
+  const bool want = s->kp_manual || (s->kp_auto && tagged);
+
+  if(!s->kp_manual && s->kp_auto_attached != (want ? 1 : 0))
+    keyportari_note(s, want ? "KeyPortari attached: the keyboard types into the 2600"
+                            : "KeyPortari detached");
+  s->kp_auto_attached = (want && !s->kp_manual) ? 1 : 0;
+  return want;
+}
+
 // Apply the session's controller choice to the running console: what
 // Console::changeLeftController does internally, without the cycling. An
 // explicit type is honoured by setControllers; AUTO ("Unknown") re-runs
-// Stella's detector. CompuMate re-seats the cartridge and is left alone.
+// Stella's detector. CompuMate re-seats the cartridge and is left alone. The
+// KeyPortari spans both jacks, so it overrides both ports' types.
 void apply_port_types(OSystem& os, struct a2600session* s)
 {
   if(!os.hasConsole()) return;
   Console& console = os.console();
+  const bool keyportari = keyportari_decide(s, console);
+  if(keyportari != (s->kp_attached != 0))
+  {
+    a2600session_release_all(s);
+    s->kp_attached = keyportari ? 1 : 0;
+  }
   if(console.cartridge().detectedType() != "CM")
   {
     Properties p = console.properties();
-    p.set(PropType::Controller_Left, Controller::getPropName(stella_type(s->opts.port_type[0])));
-    p.set(PropType::Controller_Right, Controller::getPropName(stella_type(s->opts.port_type[1])));
+    const auto kp = Controller::getPropName(Controller::Type::KeyPortari);
+    p.set(PropType::Controller_Left, keyportari ? kp
+        : Controller::getPropName(stella_type(s->opts.port_type[0])));
+    p.set(PropType::Controller_Right, keyportari ? kp
+        : Controller::getPropName(stella_type(s->opts.port_type[1])));
     console.setProperties(p);
     console.setControllers(p.get(PropType::Cart_MD5));
     os.propSet().insert(p, false);
@@ -235,6 +269,7 @@ extern "C" a2600session* a2600session_new(const a2600session_paths* paths)
   pthread_mutex_init(&s->settings_mtx, nullptr);
   pthread_mutex_init(&s->sysact_mtx, nullptr);
   pthread_mutex_init(&s->pad_event_mtx, nullptr);
+  pthread_mutex_init(&s->kp_mtx, nullptr);
   input_init(s);
 
   if(paths_init(s, paths ? paths->config_dir : nullptr,
@@ -245,6 +280,8 @@ extern "C" a2600session* a2600session_new(const a2600session_paths* paths)
   }
   settings_init(s);
   bindings_init(s);
+  s->kp_manual = a2600session_get_int(s, "keyportari", 0) ? 1 : 0;
+  s->kp_auto = a2600session_get_int(s, "keyportari_auto", 1) ? 1 : 0;
 
   snprintf(s->webui_url, sizeof s->webui_url, "http://127.0.0.1:%d/",
            A2600SESSION_WEBUI_PORT);
@@ -274,6 +311,7 @@ extern "C" void a2600session_free(a2600session* s)
   delete host_of(s);
   pthread_mutex_destroy(&s->sysact_mtx);
   pthread_mutex_destroy(&s->pad_event_mtx);
+  pthread_mutex_destroy(&s->kp_mtx);
   input_destroy(s);
   free(s);
 }
@@ -720,6 +758,12 @@ extern "C" void session_machine_event(struct a2600session* s, int port, int act,
   host_of(s)->enqueueEvent(port_event(port, act), down ? 1 : 0);
 }
 
+extern "C" void session_keyportari_value(struct a2600session* s, int32_t value)
+{
+  if(!s->running) return;
+  host_of(s)->enqueueEvent(Event::KeyPortariKey, value);
+}
+
 extern "C" void session_machine_switch(struct a2600session* s, int sw, int down)
 {
   if(!s->running) return;
@@ -761,6 +805,59 @@ extern "C" int a2600session_port_type(a2600session* s, int port)
   if(port < 0 || port > 1) return A2600_CTRL_AUTO;
   if(s->running) return s->opts.port_type[port];
   return a2600session_get_int(s, port ? "port1_type" : "port0_type", A2600_CTRL_AUTO);
+}
+
+// ---- the KeyPortari --------------------------------------------------------
+
+namespace {
+void keyportari_reapply(a2600session* s)
+{
+  if(!s->running) return;
+  host_of(s)->withStella([s](OSystem& os) {
+    apply_port_types(os, s);
+    return 0;
+  });
+}
+}
+
+extern "C" void a2600session_set_keyportari(a2600session* s, int on)
+{
+  s->kp_manual = on ? 1 : 0;
+  a2600session_set_int(s, "keyportari", s->kp_manual);
+  if(s->running) keyportari_reapply(s);
+  else s->kp_attached = s->kp_manual;
+}
+
+extern "C" int a2600session_keyportari(a2600session* s)
+{
+  return s->kp_manual;
+}
+
+extern "C" void a2600session_set_keyportari_auto(a2600session* s, int on)
+{
+  s->kp_auto = on ? 1 : 0;
+  a2600session_set_int(s, "keyportari_auto", s->kp_auto);
+  keyportari_reapply(s);
+}
+
+extern "C" int a2600session_keyportari_auto(a2600session* s)
+{
+  return s->kp_auto;
+}
+
+extern "C" int a2600session_keyportari_attached(a2600session* s)
+{
+  return s->kp_attached;
+}
+
+extern "C" int a2600session_keyportari_take_event(a2600session* s, char* dst, int dstsz)
+{
+  pthread_mutex_lock(&s->kp_mtx);
+  const int len = (dst && dstsz > 0)
+      ? snprintf(dst, static_cast<size_t>(dstsz), "%s", s->kp_event) : 0;
+  s->kp_event[0] = '\0';
+  pthread_mutex_unlock(&s->kp_mtx);
+  return len;
 }
 
 extern "C" int a2600session_detected_port_type(a2600session* s, int port)

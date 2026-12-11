@@ -100,6 +100,23 @@ struct a2600session {
     pthread_mutex_t pad_event_mtx;
     char pad_event[128];
 
+    /* ---- KeyPortari (keyportari.c) ----
+     * The settings, and whether it is attached now: by hand, or for an image
+     * that asks (auto). Written on the Stella thread, read by the UI thread's
+     * key path. kp_mtx covers the toast line and the key state below; it
+     * is taken before the Stella event queue's lock, never after. */
+    int kp_manual, kp_auto;
+    volatile int kp_attached;
+    int kp_auto_attached;     /* auto mode attached it, for the image now running */
+    pthread_mutex_t kp_mtx;
+    char kp_event[96];        /* the last auto attach/detach, for a toast */
+    uint32_t kp_held[8];      /* keysyms held, in press order */
+    int kp_nheld;
+    uint32_t kp_repeat;       /* the key the keyboard repeats, 0 = none */
+    int kp_repeat_code;
+    unsigned kp_shift;        /* Shift held: bit 0 left, bit 1 right */
+    uint32_t kp_seq;
+
     void *host;               /* StellaHost*, session.cpp only */
     void *audio;              /* audio_sdl.c state, NULL until started */
     void *gamepad;            /* gamepad_sdl.c state, NULL until started */
@@ -158,6 +175,12 @@ void session_gamepad_event(struct a2600session *s, const char *text);
 void session_machine_event(struct a2600session *s, int port, int act, int down);
 void session_machine_switch(struct a2600session *s, int sw, int down); /* SELECT, RESET */
 void session_machine_analog(struct a2600session *s, int port, int paddle, int value);
+/* session.cpp: Stella's Event::KeyPortariKey (see keyportari.c) */
+void session_keyportari_value(struct a2600session *s, int32_t value);
+/* keyportari.c: a key while the KeyPortari is attached (1 = taken), and focus
+ * loss */
+int  keyportari_key(struct a2600session *s, uint32_t keysym, int down);
+void keyportari_release_all(struct a2600session *s);
 
 #ifdef __cplusplus
 }

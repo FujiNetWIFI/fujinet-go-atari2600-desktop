@@ -139,11 +139,16 @@ static NSString *nsstr(const char *text)
 
 - (void)updateTypeNotes
 {
+    const BOOL kp = a2600session_keyportari_attached(_session) != 0;
     for (int port = 0; port < 2; port++) {
         const int type = a2600session_port_type(_session, port);
         if (type >= 0 && type < _typePopup[port].numberOfItems && _typePopup[port].indexOfSelectedItem != type)
             [_typePopup[port] selectItemAtIndex:type];
-        if (type == A2600_CTRL_AUTO)
+        /* the KeyPortari takes both ports while it is attached */
+        [_typePopup[port] setEnabled:!kp];
+        if (kp)
+            _typeNote[port].stringValue = @"KeyPortari (Machine menu)";
+        else if (type == A2600_CTRL_AUTO)
             _typeNote[port].stringValue = [NSString stringWithFormat:@"Auto: Stella attached %@",
                 nsstr(a2600_ctrl_type_name(a2600session_detected_port_type(_session, port)))];
         else

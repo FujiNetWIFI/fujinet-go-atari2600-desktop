@@ -13,6 +13,8 @@
 #define IDM_COLOR          1007
 #define IDM_LEFT_DIFF      1008
 #define IDM_RIGHT_DIFF     1009
+#define IDM_KEYPORTARI     1015
+#define IDM_KEYPORTARI_AUTO 1016
 #define IDM_SETTINGS       1030
 #define IDM_EXIT           1031
 #define IDM_CONTROLLERS    1010

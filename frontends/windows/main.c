@@ -142,6 +142,11 @@ static void build_menu(HWND hwnd)
     AppendMenuA(machine, MF_STRING, IDM_LEFT_DIFF, "Left Difficulty &A\tAlt+L");
     AppendMenuA(machine, MF_STRING, IDM_RIGHT_DIFF, "Right Difficulty A\tAlt+R");
     AppendMenuA(machine, MF_SEPARATOR, 0, NULL);
+    AppendMenuA(machine, MF_STRING | (a2600session_keyportari(g_session) ? MF_CHECKED : 0),
+                IDM_KEYPORTARI, "&KeyPortari Keyboard");
+    AppendMenuA(machine, MF_STRING | (a2600session_keyportari_auto(g_session) ? MF_CHECKED : 0),
+                IDM_KEYPORTARI_AUTO, "KeyPortari for Clients That &Ask");
+    AppendMenuA(machine, MF_SEPARATOR, 0, NULL);
     AppendMenuA(machine, MF_STRING, IDM_SETTINGS, "&Settings...");
     AppendMenuA(machine, MF_SEPARATOR, 0, NULL);
     AppendMenuA(machine, MF_STRING, IDM_EXIT, "E&xit");
@@ -237,9 +242,15 @@ static void settings_apply_checkbox(HWND hwnd, int id, const char *key, int def,
 static void update_port_notes(void)
 {
     int port;
+    const int kp = a2600session_keyportari_attached(g_session);
     for (port = 0; port < 2; port++) {
         char text[96];
-        if (a2600session_port_type(g_session, port) == A2600_CTRL_AUTO)
+        /* the KeyPortari takes both ports while it is attached */
+        if (g_settings_window)
+            EnableWindow(GetDlgItem(g_settings_window, port ? IDC_SET_PORT1 : IDC_SET_PORT0), !kp);
+        if (kp)
+            snprintf(text, sizeof text, "KeyPortari (Machine menu)");
+        else if (a2600session_port_type(g_session, port) == A2600_CTRL_AUTO)
             snprintf(text, sizeof text, "Auto: Stella attached %s",
                      a2600_ctrl_type_name(a2600session_detected_port_type(g_session, port)));
         else
@@ -689,15 +700,16 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         if (wp == VK_F9) { a2600_controllers_window_toggle(hwnd, g_session); return 0; }
         if (wp == VK_F12) { a2600_debugger_show(hwnd, g_session); return 0; }
         if (wp == VK_F11) { toggle_fullscreen(hwnd); return 0; }
+        /* the menu's accelerators; with the KeyPortari attached every other
+         * Alt or Ctrl key, F10 and Alt itself included, is a key for it */
         if (msg == WM_SYSKEYDOWN) {
             if (wp == 'L') { toggle_switch_item(hwnd, IDM_LEFT_DIFF, A2600_SW_LEFT_DIFF); return 0; }
             if (wp == 'R') { toggle_switch_item(hwnd, IDM_RIGHT_DIFF, A2600_SW_RIGHT_DIFF); return 0; }
-            break;
-        }
-        if (GetKeyState(VK_CONTROL) & 0x8000) {
+            if (!a2600session_keyportari_attached(g_session)) break;
+        } else if (GetKeyState(VK_CONTROL) & 0x8000) {
             if (wp == 'O') { PostMessage(hwnd, WM_COMMAND, IDM_OPEN, 0); return 0; }
             if (wp == 'R') { PostMessage(hwnd, WM_COMMAND, IDM_REBOOT_CONFIG, 0); return 0; }
-            break;
+            if (!a2600session_keyportari_attached(g_session)) break;
         }
         if (lp & (1 << 30)) return 0;  /* auto-repeat: the key is already held */
         ks = a2600_keysym_from_msg(wp, lp);
@@ -739,6 +751,17 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                 if (a2600session_gamepad_last_event(g_session, text, sizeof text) > 0) show_toast(text);
                 a2600_controllers_window_refresh();
             }
+            {
+                char text[128];
+                HMENU m = GetMenu(hwnd);
+                if (a2600session_keyportari_take_event(g_session, text, sizeof text) > 0) {
+                    show_toast(text);
+                    a2600_controllers_window_refresh();
+                }
+                /* the Controllers window moves it too */
+                if (m) CheckMenuItem(m, IDM_KEYPORTARI, MF_BYCOMMAND |
+                                     (a2600session_keyportari(g_session) ? MF_CHECKED : MF_UNCHECKED));
+            }
         }
         return 0;
 
@@ -767,6 +790,23 @@ static LRESULT CALLBACK wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         case IDM_COLOR: toggle_switch_item(hwnd, IDM_COLOR, A2600_SW_COLOR_BW); return 0;
         case IDM_LEFT_DIFF: toggle_switch_item(hwnd, IDM_LEFT_DIFF, A2600_SW_LEFT_DIFF); return 0;
         case IDM_RIGHT_DIFF: toggle_switch_item(hwnd, IDM_RIGHT_DIFF, A2600_SW_RIGHT_DIFF); return 0;
+        case IDM_KEYPORTARI: {
+            const int on = !a2600session_keyportari(g_session);
+            HMENU m = GetMenu(hwnd);
+            a2600session_set_keyportari(g_session, on);
+            if (m) CheckMenuItem(m, IDM_KEYPORTARI, MF_BYCOMMAND | (on ? MF_CHECKED : MF_UNCHECKED));
+            show_toast(on ? "KeyPortari attached: the keyboard types into the 2600" : "KeyPortari detached");
+            a2600_controllers_window_refresh();
+            return 0;
+        }
+        case IDM_KEYPORTARI_AUTO: {
+            const int on = !a2600session_keyportari_auto(g_session);
+            HMENU m = GetMenu(hwnd);
+            a2600session_set_keyportari_auto(g_session, on);
+            if (m) CheckMenuItem(m, IDM_KEYPORTARI_AUTO, MF_BYCOMMAND | (on ? MF_CHECKED : MF_UNCHECKED));
+            a2600_controllers_window_refresh();
+            return 0;
+        }
         case IDM_CONTROLLERS: a2600_controllers_window_toggle(hwnd, g_session); return 0;
         case IDM_DEBUGGER: a2600_debugger_show(hwnd, g_session); return 0;
         case IDM_FULLSCREEN: toggle_fullscreen(hwnd); return 0;

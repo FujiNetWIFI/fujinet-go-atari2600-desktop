@@ -125,6 +125,21 @@ void MainWindow::buildMenus()
     connect(m_rightDiffAction, &QAction::toggled, this,
             [this](bool on) { a2600session_switch_set(m_session, A2600_SW_RIGHT_DIFF, on); });
     machine->addSeparator();
+    m_keyportariAction = machine->addAction(QStringLiteral("&KeyPortari Keyboard"));
+    m_keyportariAction->setCheckable(true);
+    m_keyportariAction->setChecked(a2600session_keyportari(m_session) != 0);
+    connect(m_keyportariAction, &QAction::toggled, this, [this](bool on) {
+        if ((a2600session_keyportari(m_session) != 0) == on) return;
+        a2600session_set_keyportari(m_session, on);
+        statusBar()->showMessage(on ? QStringLiteral("KeyPortari attached: the keyboard types into the 2600")
+                                    : QStringLiteral("KeyPortari detached"), 4000);
+    });
+    QAction *kpAuto = machine->addAction(QStringLiteral("KeyPortari for Clients That &Ask"));
+    kpAuto->setCheckable(true);
+    kpAuto->setChecked(a2600session_keyportari_auto(m_session) != 0);
+    connect(kpAuto, &QAction::toggled, this,
+            [this](bool on) { a2600session_set_keyportari_auto(m_session, on); });
+    machine->addSeparator();
     machine->addAction(QStringLiteral("&Preferences..."), QKeySequence(Qt::CTRL | Qt::Key_Comma), this,
                        [this] { showSettings(); });
     machine->addSeparator();
@@ -276,6 +291,14 @@ void MainWindow::drainSysactions()
         if (a2600session_gamepad_last_event(m_session, msg, sizeof msg) > 0)
             statusBar()->showMessage(QString::fromUtf8(msg), 4000);
     }
+
+    char kp[128];
+    if (a2600session_keyportari_take_event(m_session, kp, sizeof kp) > 0)
+        statusBar()->showMessage(QString::fromUtf8(kp), 4000);
+    /* the Controllers window moves it too */
+    const bool manual = a2600session_keyportari(m_session) != 0;
+    if (m_keyportariAction && m_keyportariAction->isChecked() != manual)
+        m_keyportariAction->setChecked(manual);
 }
 
 void MainWindow::updateStatus()
@@ -331,7 +354,13 @@ void MainWindow::keyPressEvent(QKeyEvent *e)
     if (e->isAutoRepeat()) return;
     if (e->key() == Qt::Key_F9) { toggleControllers(); return; }
     if (e->key() == Qt::Key_F12) { DebuggerWindow::showFor(this, m_session); return; }
-    if (e->modifiers() & (Qt::ControlModifier | Qt::AltModifier)) { QMainWindow::keyPressEvent(e); return; }
+    /* menu accelerators never get here (Qt takes them first), so with the
+     * KeyPortari attached any other Ctrl or Alt combination is a key for it */
+    if ((e->modifiers() & (Qt::ControlModifier | Qt::AltModifier)) &&
+        !a2600session_keyportari_attached(m_session)) {
+        QMainWindow::keyPressEvent(e);
+        return;
+    }
 
     const uint32_t ks = a2600KeysymFromQt(e);
     if (!ks) { QMainWindow::keyPressEvent(e); return; }

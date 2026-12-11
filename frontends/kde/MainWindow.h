@@ -49,5 +49,6 @@ private:
     QAction *m_colorAction = nullptr;
     QAction *m_leftDiffAction = nullptr;
     QAction *m_rightDiffAction = nullptr;
+    QAction *m_keyportariAction = nullptr;
     bool m_sysactDown[A2600_SYSACT_COUNT] = {};
 };

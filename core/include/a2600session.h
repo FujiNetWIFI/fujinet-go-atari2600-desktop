@@ -17,6 +17,7 @@
 #ifndef A2600SESSION_H
 #define A2600SESSION_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -491,6 +492,27 @@ unsigned a2600session_gamepad_generation(a2600session *s);
  * Controller (left port)", "Disconnected: ..."); returns its length. A frontend
  * shows it when the generation changes. */
 int  a2600session_gamepad_last_event(a2600session *s, char *dst, int dstsz);
+
+/* ---- the KeyPortari ---------------------------------------------------------
+ * Al-Nafuur's KeyPortari keyboard adapter (ASCII mode), on both jacks. While
+ * it is attached every key goes to it, Escape included, instead of the
+ * bindings; the jacks still forward a gamepad's joysticks. It is attached by
+ * hand (a2600session_set_keyportari, saved) or, with auto mode on (the
+ * default), while the running image asks for one: "KP" at $1F1A after the
+ * "FUJI" claim at $1F10. Both settings are saved. */
+void a2600session_set_keyportari(a2600session *s, int on);
+int  a2600session_keyportari(a2600session *s);
+void a2600session_set_keyportari_auto(a2600session *s, int on);
+int  a2600session_keyportari_auto(a2600session *s);
+/* Attached now, by hand or by auto mode. */
+int  a2600session_keyportari_attached(a2600session *s);
+/* What auto mode last did, as a line for a toast, taken (cleared) by the
+ * call; returns its length, 0 when nothing changed. */
+int  a2600session_keyportari_take_event(a2600session *s, char *dst, int dstsz);
+/* Whether an image asks for the KeyPortari; and the byte the adapter sends for
+ * a key (-1 = none), for tests and the Help. */
+int  a2600session_image_wants_keyportari(const uint8_t *image, size_t len);
+int  a2600session_keyportari_code(uint32_t keysym, int shift);
 
 /* ---- cross-thread system actions ------------------------------------------
  * The gamepad thread cannot call into a UI toolkit, so a system action it

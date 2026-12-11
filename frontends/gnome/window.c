@@ -141,8 +141,21 @@ gboolean a2600_window_key(A2600Window *self, guint keyval, guint keycode,
         gtk_widget_activate_action(GTK_WIDGET(self), "win.fullscreen", NULL);
         return TRUE;
     }
-    if ((state & GDK_CONTROL_MASK) || (state & GDK_ALT_MASK))
-        return FALSE;   /* menu accelerators */
+    if ((state & GDK_CONTROL_MASK) || (state & GDK_ALT_MASK)) {
+        /* menu accelerators; with the KeyPortari attached every other
+         * combination is a key for it */
+        gboolean accel = TRUE;
+        if (a2600session_keyportari_attached(self->session)) {
+            GtkApplication *app = gtk_window_get_application(GTK_WINDOW(self));
+            char *name = gtk_accelerator_name(keyval, state & GDK_MODIFIER_MASK & ~GDK_LOCK_MASK);
+            char **acts = app ? gtk_application_get_actions_for_accel(app, name) : NULL;
+            accel = acts && acts[0];
+            g_strfreev(acts);
+            g_free(name);
+        }
+        if (accel)
+            return FALSE;
+    }
 
     keysym = keysym_of(keyval, keycode);
     /* A system action is checked BEFORE the machine keys, so Escape always
@@ -209,6 +222,16 @@ static gboolean sysact_drain_tick(gpointer user_data)
         self->pad_generation = gen;
         if (a2600session_gamepad_last_event(self->session, text, sizeof text) > 0 && text[0])
             a2600_window_toast(self, text);
+    }
+    {
+        char text[128];
+        GAction *a = g_action_map_lookup_action(G_ACTION_MAP(self), "keyportari");
+        const gboolean manual = a2600session_keyportari(self->session) != 0;
+        if (a2600session_keyportari_take_event(self->session, text, sizeof text) > 0)
+            a2600_window_toast(self, text);
+        /* the Controllers window moves it too */
+        if (a && g_variant_get_boolean(g_action_get_state(a)) != manual)
+            g_simple_action_set_state(G_SIMPLE_ACTION(a), g_variant_new_boolean(manual));
     }
     return G_SOURCE_CONTINUE;
 }
@@ -417,6 +440,26 @@ static void action_right_diff(GSimpleAction *a, GVariant *p, gpointer user_data)
     toggle_switch_action(a, user_data, A2600_SW_RIGHT_DIFF);
 }
 
+static void action_keyportari(GSimpleAction *a, GVariant *p, gpointer user_data)
+{
+    A2600Window *self = user_data;
+    gboolean on = !g_variant_get_boolean(g_action_get_state(G_ACTION(a)));
+    (void)p;
+    g_simple_action_set_state(a, g_variant_new_boolean(on));
+    a2600session_set_keyportari(self->session, on);
+    a2600_window_toast(self, on ? "KeyPortari attached: the keyboard types into the 2600"
+                                : "KeyPortari detached");
+}
+
+static void action_keyportari_auto(GSimpleAction *a, GVariant *p, gpointer user_data)
+{
+    A2600Window *self = user_data;
+    gboolean on = !g_variant_get_boolean(g_action_get_state(G_ACTION(a)));
+    (void)p;
+    g_simple_action_set_state(a, g_variant_new_boolean(on));
+    a2600session_set_keyportari_auto(self->session, on);
+}
+
 static void action_reboot_config(GSimpleAction *a, GVariant *p, gpointer user_data)
 {
     (void)a; (void)p;
@@ -569,6 +612,8 @@ static const GActionEntry win_actions[] = {
     { "left-diff", action_left_diff, NULL, "false", NULL, { 0 } },
     { "right-diff", action_right_diff, NULL, "false", NULL, { 0 } },
     { "reboot-config", action_reboot_config, NULL, NULL, NULL, { 0 } },
+    { "keyportari", action_keyportari, NULL, "false", NULL, { 0 } },
+    { "keyportari-auto", action_keyportari_auto, NULL, "true", NULL, { 0 } },
     { "controllers", action_controllers, NULL, NULL, NULL, { 0 } },
     { "debugger", action_debugger, NULL, NULL, NULL, { 0 } },
     { "fullscreen", action_fullscreen, NULL, NULL, NULL, { 0 } },
@@ -588,6 +633,7 @@ static GMenu *build_menu(void)
     GMenu *cart = g_menu_new();
     GMenu *sw = g_menu_new();
     GMenu *view = g_menu_new();
+    GMenu *keys = g_menu_new();
     GMenu *fuji = g_menu_new();
     GMenu *app = g_menu_new();
 
@@ -603,6 +649,10 @@ static GMenu *build_menu(void)
     g_menu_append(sw, "Left Difficulty _A", "win.left-diff");
     g_menu_append(sw, "Right Difficulty A", "win.right-diff");
     g_menu_append_section(menu, "Console Switches", G_MENU_MODEL(sw));
+
+    g_menu_append(keys, "_KeyPortari Keyboard", "win.keyportari");
+    g_menu_append(keys, "KeyPortari for Clients That _Ask", "win.keyportari-auto");
+    g_menu_append_section(menu, NULL, G_MENU_MODEL(keys));
 
     g_menu_append(view, "_Controllers (F9)", "win.controllers");
     g_menu_append(view, "_Debugger (F12)", "win.debugger");
@@ -623,6 +673,7 @@ static GMenu *build_menu(void)
     g_object_unref(cart);
     g_object_unref(sw);
     g_object_unref(view);
+    g_object_unref(keys);
     g_object_unref(fuji);
     g_object_unref(app);
     return menu;
@@ -717,6 +768,12 @@ GtkWidget *a2600_window_new(AdwApplication *app, a2600session *session)
         a = g_action_map_lookup_action(G_ACTION_MAP(self), "smooth");
         g_simple_action_set_state(G_SIMPLE_ACTION(a),
             g_variant_new_boolean(a2600session_get_int(session, "smooth", 0) != 0));
+        a = g_action_map_lookup_action(G_ACTION_MAP(self), "keyportari");
+        g_simple_action_set_state(G_SIMPLE_ACTION(a),
+            g_variant_new_boolean(a2600session_keyportari(session) != 0));
+        a = g_action_map_lookup_action(G_ACTION_MAP(self), "keyportari-auto");
+        g_simple_action_set_state(G_SIMPLE_ACTION(a),
+            g_variant_new_boolean(a2600session_keyportari_auto(session) != 0));
     }
 
     {

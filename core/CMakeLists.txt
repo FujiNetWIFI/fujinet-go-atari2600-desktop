@@ -171,6 +171,7 @@ set(A2600_SESSION_C_SOURCES
   src/pad_assign.c
   src/controls.c
   src/hid_keys.c
+  src/keyportari.c
   src/memtools.c
   src/m6502dasm.c
   src/help.c

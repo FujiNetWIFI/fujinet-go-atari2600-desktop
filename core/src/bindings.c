@@ -511,7 +511,10 @@ int a2600session_keysym_name(uint32_t keysym, char *dst, int dstsz)
 
 int a2600session_key_sysaction(a2600session *s, uint32_t keysym)
 {
-    int t = a2600session_target_for_key(s, keysym);
+    int t;
+    /* the KeyPortari takes every key, Escape included */
+    if (s && s->kp_attached) return -1;
+    t = a2600session_target_for_key(s, keysym);
     if (t < A2600_TARGET_SYSACT(0)) return -1;
     return t - A2600_TARGET_SYSACT(0);
 }
@@ -522,6 +525,8 @@ int a2600session_key(a2600session *s, uint32_t keysym, int down)
     int t;
 
     if (!s) return 0;
+    if (s->kp_attached)
+        return keyportari_key(s, keysym, down);
     if (down) {
         int hit = 0;
         /* every target the key drives (a port's joystick, paddle and
@@ -565,4 +570,5 @@ void a2600session_release_all(a2600session *s)
     for (t = 0; t < A2600_TARGET_COUNT; t++)
         s->held_keysym[t] = 0;
     input_release_sources(s, A2600_SRC_KEYBOARD | A2600_SRC_POINTER);
+    keyportari_release_all(s);
 }

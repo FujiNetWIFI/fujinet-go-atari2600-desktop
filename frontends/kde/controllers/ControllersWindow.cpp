@@ -1345,6 +1345,7 @@ private:
     StageWidget *m_stage = nullptr;
     QComboBox *m_plug[2] = { nullptr, nullptr };
     QLabel *m_plugNote[2] = { nullptr, nullptr };
+    QCheckBox *m_keyportari = nullptr;   // spans both ports
     QWidget *m_padArea = nullptr;
     QVBoxLayout *m_padBox = nullptr;
     std::vector<QWidget *> m_padRows;
@@ -1409,6 +1410,19 @@ ControllersWindow::ControllersWindow(a2600session *session, QWidget *parent)
         plug->addWidget(m_plugNote[port]);
         if (!port) plug->addSpacing(18);
     }
+    m_keyportari = new QCheckBox(QStringLiteral("KeyPortari"));
+    m_keyportari->setObjectName(QStringLiteral("keyportari"));
+    m_keyportari->setFocusPolicy(Qt::NoFocus);
+    m_keyportari->setToolTip(QStringLiteral("A KeyPortari keyboard adapter on both ports: the keyboard types into "
+                                            "the 2600. It also attaches by itself for a client that asks for one"));
+    connect(m_keyportari, &QCheckBox::toggled, this, [this](bool on) {
+        if ((a2600session_keyportari(m_session) != 0) == on) return;
+        a2600session_set_keyportari(m_session, on);
+        letGo();
+        syncPlugs();
+    });
+    plug->addSpacing(18);
+    plug->addWidget(m_keyportari);
     plug->addStretch(1);
     root->addLayout(plug);
 
@@ -1517,6 +1531,14 @@ void ControllersWindow::syncPlugs()
             ? QStringLiteral("detected: %1").arg(local(a2600_ctrl_type_name(a2600session_detected_port_type(m_session, port))))
             : QStringLiteral("forced");
         if (m_plugNote[port]->text() != note) m_plugNote[port]->setText(note);
+        /* the KeyPortari takes both ports while it is attached */
+        const bool kp = a2600session_keyportari_attached(m_session) != 0;
+        if (m_plug[port]->isEnabled() == kp) m_plug[port]->setEnabled(!kp);
+    }
+    const bool manual = a2600session_keyportari(m_session) != 0;
+    if (m_keyportari->isChecked() != manual) {
+        const QSignalBlocker block(m_keyportari);
+        m_keyportari->setChecked(manual);
     }
 }
 

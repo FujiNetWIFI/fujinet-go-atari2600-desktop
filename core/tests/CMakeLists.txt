@@ -106,6 +106,15 @@ target_include_directories(input_merge_test PRIVATE "${CMAKE_SOURCE_DIR}/core/sr
 add_test(NAME input_merge COMMAND input_merge_test)
 set_tests_properties(input_merge PROPERTIES TIMEOUT 120)
 
+# The keyboard as a KeyPortari, read by a program on the console: the bytes
+# it sends, the firmware's quirks (any key up floats the bus, a key pressed
+# with the chip enable low waits for the keyboard's repeat), the joystick
+# passing through, and auto mode attaching it for an image tagged "KP".
+add_executable(keyportari_test keyportari_test.c)
+target_link_libraries(keyportari_test PRIVATE a2600_session)
+add_test(NAME keyportari COMMAND keyportari_test)
+set_tests_properties(keyportari PROPERTIES TIMEOUT 120)
+
 # An absolute paddle position set through the analog API stays put on a running
 # machine (Stella acts on an analog event for one frame unless it keeps
 # changing; the host re-sends a held position every frame): read the pot the
