@@ -266,7 +266,6 @@ static void restore_assignment(gamepad_state *g, int idx)
 static void open_pad(gamepad_state *g, SDL_JoystickID id)
 {
     char msg[128];
-    int announce = 0;
 
     pthread_mutex_lock(&g->lock);
     if (g->npads < MAX_PADS && slot_for_id(g, id) < 0) {
@@ -303,19 +302,20 @@ static void open_pad(gamepad_state *g, SDL_JoystickID id)
                              port ? "right" : "left");
                 else
                     snprintf(msg, sizeof msg, "Connected: %s", slot->name);
+                /* the toast before the generation moves: a frontend that sees
+                 * the new generation reads this toast, never the last one */
+                session_gamepad_event(g->session, msg);
                 g->generation++;
-                announce = 1;
             }
         }
     }
     pthread_mutex_unlock(&g->lock);
-    if (announce) session_gamepad_event(g->session, msg);
 }
 
 static void close_pad(gamepad_state *g, SDL_JoystickID id)
 {
     char msg[128];
-    int idx, i, announce = 0;
+    int idx, i;
     pthread_mutex_lock(&g->lock);
     idx = slot_for_id(g, id);
     if (idx >= 0) {
@@ -324,11 +324,10 @@ static void close_pad(gamepad_state *g, SDL_JoystickID id)
         slot_close(g, &g->pads[idx]);
         for (i = idx; i < g->npads - 1; i++) g->pads[i] = g->pads[i + 1];
         g->npads--;
+        session_gamepad_event(g->session, msg);
         g->generation++;
-        announce = 1;
     }
     pthread_mutex_unlock(&g->lock);
-    if (announce) session_gamepad_event(g->session, msg);
 }
 
 /* ---- buttons ---------------------------------------------------------------- */

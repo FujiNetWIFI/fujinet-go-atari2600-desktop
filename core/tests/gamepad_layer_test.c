@@ -183,6 +183,10 @@ static void new_session(void)
     g_s = a2600session_new(&p);
 }
 
+/* the generation before the thread started: its first scan can count a pad
+ * before gamepad_start returns */
+static unsigned g_gen_at_start;
+
 static int session_up(void)
 {
     new_session();
@@ -191,6 +195,7 @@ static int session_up(void)
     /* no machine runs, so the start options never reach the session: the
      * sticks drive what they would by default */
     a2600session_set_analog(g_s, 1, 1, 1);
+    g_gen_at_start = a2600session_gamepad_generation(g_s);
     if (gamepad_start(g_s) != 0) {
         printf("SKIP: the gamepad layer would not start: %s\n", a2600session_last_error(g_s));
         a2600session_free(g_s);
@@ -230,7 +235,7 @@ static void basics(void)
     joy = SDL_OpenJoystick(vid);
 
     if (!session_up()) { failures++; SDL_CloseJoystick(joy); SDL_DetachVirtualJoystick(vid); return; }
-    gen0 = a2600session_gamepad_generation(g_s);
+    gen0 = g_gen_at_start;
     idx = wait_for_pad(name);
     check(idx >= 0, "the pad is picked up");
     if (idx < 0) goto out;
