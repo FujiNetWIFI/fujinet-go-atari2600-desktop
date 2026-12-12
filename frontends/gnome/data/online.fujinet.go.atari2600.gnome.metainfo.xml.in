@@ -58,7 +58,17 @@
     <!-- The CURRENT release templates its version from @PROJECT_VERSION@, so
          it cannot disagree with the tree; past releases are literal. The
          release job checks that this first entry is still a template. -->
-    <release version="@PROJECT_VERSION@" date="2026-12-10">
+    <release version="@PROJECT_VERSION@" date="2026-12-12">
+      <description>
+        <p>
+          Adds a KeyPortari: Al-Nafuur's keyboard adapter for the 2600, in its ASCII mode, so a program can read your keyboard. Turn it on in the Machine menu or the Controllers window. A FujiNet client that asks for one, such as NetCat, gets it by itself. While it is on, every key goes to the 2600, Escape included; a gamepad's joysticks still work.
+        </p>
+        <p>
+          CONFIG now takes typing from a KeyPortari in the network name, password, host name and filter fields. FujiNet clients can keep more text than fits the 36-column display and show a window of it, so NetCat can run a full 80 by 24 terminal.
+        </p>
+      </description>
+    </release>
+    <release version="0.14.0" date="2026-12-10">
       <description>
         <p>
           Runs F6 and F4 games, with or without a Super Chip, that give their last bank to FujiNet: a bank-switched game can now talk to the network between frames and draw from its other banks. The built-in FujiNet is updated to the latest firmware.

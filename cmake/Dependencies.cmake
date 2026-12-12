@@ -41,22 +41,25 @@
 
 find_package(Git QUIET)
 
-# stella, fork branch fujinet-go-a2600 (924420645, on add-fujinet-support
+# stella, fork branch fujinet-go-a2600 (e3dfee87f, on add-fujinet-support
 # 93bced464): "Add FujiNet support", "embed default config, add ability to specify config rom", "FujiNet: blits
 # 15-19 from fn-2600", "FujiNet: CONFIG with colour, a frame, a selection
 # bar and sound" and "FujiNet: wake the cart's worker under its mutex" --
 # the FujiNet cartridge, the SLIP/TCP link, the vendored mailbox protocol
 # (with the path-poke / tile-grid blits and FN_BLIT_MULEMAP, which draws the
 # 2600 M.U.L.E. map) and the embedded CONFIG client
-# (src/emucore/fujinet/FujiConfigROM.hxx, fujinet-config fbb9f30: every
-# screen on Omegamatrix's 36-column kernel, which the cartridge generates from
+# (src/emucore/fujinet/FujiConfigROM.hxx, fujinet-config 4d4e866: a
+# KeyPortari types into the edit fields (#422, the ROM fujinet-firmware
+# #2679 bakes); every screen on Omegamatrix's 36-column kernel, which the cartridge generates from
 # CONFIG's text (vcs_k36, fujinet-firmware #2641), and GAME LOBBY boots
 # lobby36.a26; the kernel takes row and selection-bar colors from a client
 # and draws card suits (FN_BLIT_K36BG, fujinet-firmware #2645) and glyphs a
 # client loads from its own ROM (FN_BLIT_K36GLYPH, fujinet-firmware #2646,
 # vendored before its merge and identical to master's bddc0aa42), and F6
 # and F4 hybrids, with or without a Super Chip, whose last bank holds the
-# mailbox (fujinet-firmware #2658); before it,
+# mailbox (fujinet-firmware #2658), a text grid behind the kernel that a
+# client moves a window over (fujinet-firmware #2675, which also rebuilds the
+# kernel's code a row at a time, and the FN_IMG_KEYPORTARI tag, #2676); before it,
 # the boot
 # stub clears the TIA and RAM after the swap; a host picked after WiFi setup
 # opens its root; WIFI FAILED scans again after a moment; frames keep
@@ -73,8 +76,9 @@ find_package(Git QUIET)
 # take them back, and the client's first request afterwards was lost. And a
 # game booted by a client CONFIG booted (the Game Lobby joining a table) is
 # set up as one CONFIG boots: the client is CONFIG's inner cart, and its swap
-# was never seen.
-set(STELLA_COMMIT "924420645080a5e4c6e840c5be19bf25db8fc473")
+# was never seen. And Stella's own KeyPortari: Al-Nafuur's keyboard adapter
+# in its ASCII mode, on both jacks (src/emucore/KeyPortari.hxx).
+set(STELLA_COMMIT "e3dfee87f94248bdb6adccffd9fd05959e40e053")
 set(STELLA_URL "https://github.com/tschak909/stella")
 
 # fujinet-firmware, upstream master (4c73a6ef7, 2026-12-10): the BoIP idle-wait
