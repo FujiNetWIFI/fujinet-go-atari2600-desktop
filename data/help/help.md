@@ -220,6 +220,28 @@ A key does one thing, so a key given to a new control is taken from the old
 one, and the window says so. The map is kept in the settings, and only what
 differs from the defaults is written.
 
+## KeyPortari
+
+A KeyPortari is a keyboard adapter for the 2600 that plugs into both ports.
+In its ASCII mode a program reads the held key's character from the joystick
+lines. **KeyPortari Keyboard** in the Machine menu, or the **KeyPortari** box
+in the Controllers window, attaches one.
+
+- **The keys:** while it is attached, every key goes to it, Escape and the
+  F-keys too, except <kbd>F9</kbd>, <kbd>F11</kbd> and <kbd>F12</kbd>.
+  Back to CONFIG and the console's switches stay in the menus, the
+  Controllers window and the gamepads.
+- **Gamepads:** their joysticks still pass through while no key is held.
+- **Clients that ask:** **KeyPortari for Clients That Ask**, on by default,
+  attaches it by itself while a FujiNet client that asks for one runs, such
+  as NetCat. It goes away again when CONFIG comes back.
+- **CONFIG:** to type into CONFIG's text fields, attach it by hand.
+
+It sends what the real adapter sends:
+- a key's character, with Shift;
+- its own codes for the arrows, the F-keys and Home, End, PgUp and PgDn;
+- $00 for Ctrl, Alt and the other keys it has no character for.
+
 <!-- context: controllers -->
 # Controllers window
 
