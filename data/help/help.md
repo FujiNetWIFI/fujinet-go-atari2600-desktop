@@ -383,16 +383,17 @@ the traffic.
 
 # Preferences
 
-Preferences (<kbd>Ctrl+,</kbd>) set up the console. On GNOME it has a
-Machine page and an Input page, in KDE and on a Mac a Machine tab and an Input
-tab. The controllers apply at once, even to a game booted over FujiNet; the TV
-format, the Host settings and Enable gamepads apply by restarting the session
-when Preferences closes. The settings are one file, shared by the GNOME and KDE
-apps on the computer.
+Preferences (<kbd>Ctrl+,</kbd>) set up the console. On GNOME it has a Machine
+page and an Input page, in KDE a Machine tab and an Input tab. The controllers
+apply at once, even to a game booted over FujiNet; the TV format, the Host
+settings and Enable gamepads apply by restarting the session when Preferences
+closes. The settings are one file, shared by the GNOME and KDE apps on the
+computer.
 
 <!-- only: macos -->
 
-On a Mac this window is called **Settings** (in the app menu).
+On a Mac this window is called **Settings** (in the app menu), and has a
+pane for each of Machine, Audio, Input and FujiNet.
 
 <!-- end -->
 
@@ -413,8 +414,8 @@ the Machine settings topic.
 <!-- context: prefs/Input -->
 ## Input settings
 
-On GNOME this is the Input page, in KDE and on a Mac the Input tab, and on
-Windows the **Input** group of Settings.
+On GNOME this is the Input page, in KDE the Input tab, and on Windows the
+**Input** group of Settings.
 
 - **Left port** and **Right port**: what is plugged into each port: *Auto*
   (Stella's ROM database and controller detector), *Joystick*, *Paddles*,
@@ -438,10 +439,12 @@ Windows the **Input** group of Settings.
   KDE (after asking) and on Windows it also lets every gamepad pick its port
   again.
 
+<!-- context: prefs/Audio -->
 ## Audio settings
 
 - **Volume**: the output level, 0 to 100 (setting `volume`).
 
+<!-- context: prefs/FujiNet -->
 ## Host settings
 
 - **Enable FujiNet**: run the built-in FujiNet (setting `enable_fujinet`).
@@ -450,7 +453,8 @@ Windows the **Input** group of Settings.
 - **Address**: its `host:port`, or just a port (see
   [An external FujiNet](#an-external-fujinet); setting
   `fujinet_external_addr`).
-- **Audio**: open the system audio device (setting `enable_audio`).
+- **Audio**: open the system audio device (setting `enable_audio`). On a Mac this
+  is **Enable audio** in the Audio pane.
 
 ## The settings file
 

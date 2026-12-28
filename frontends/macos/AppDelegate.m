@@ -11,7 +11,7 @@
 #import "KeyForward.h"
 #import "debugger/DebuggerWindow.h"
 #import "help/HelpWindow.h"
-#import "InputSettings.h"
+#import "SettingsWindow.h"
 #import "controllers/ControllersWindow.h"
 
 #include <stdlib.h>
@@ -28,7 +28,7 @@
 @property (nonatomic, weak) A2600AppDelegate *owner;
 @end
 
-@interface A2600AppDelegate () <NSTabViewDelegate>
+@interface A2600AppDelegate ()
 - (void)runSysaction:(int)sa;
 - (void)loadMedia:(NSString *)path;
 - (void)toggleControllers:(id)sender;
@@ -101,10 +101,8 @@
     NSMenuItem *_colorItem, *_leftDiffItem, *_rightDiffItem;
     NSMenuItem *_keyportariItem, *_keyportariAutoItem;
 
-    NSWindow *_settingsWindow;
-    BOOL _sessionDirty;
-    NSTextField *_externalField;
-    A2600InputPane *_inputPane;      /* the Settings window's Input tab */
+    A2600SettingsWindow *_settings;
+    BOOL _terminating;
 
     A2600ControllersWindow *_controllers;
     NSTextField *_toast;             /* over the picture, fades */
@@ -320,6 +318,7 @@
 - (void)applicationWillTerminate:(NSNotification *)note
 {
     (void)note;
+    _terminating = YES;
     /* Close the windows while the session is alive: AppKit closes them after
      * this returns, and their resign-key / will-close handlers use it. */
     _window.delegate = nil;
@@ -327,7 +326,6 @@
         if (w != _window) [w close];
     [_statusTimer invalidate];
     [_sysactTimer invalidate];
-    [_inputPane stop];
     _controllers = nil;
     [_display stop];
     if (_activity) {
@@ -553,242 +551,51 @@
     a2600session_set_int(_session, "smooth", on ? 1 : 0);
 }
 
-/* ---- settings ----------------------------------------------------------------
- *
- * Same keys and defaults as the other frontends' Preferences, so a machine
- * configured in one comes up the same in another. Controller types, the
- * analog switches and the volume apply live; the TV format and the host
- * options restart the session when the window closes.
- */
-
-- (NSTextField *)sectionLabel:(NSString *)title
-{
-    NSTextField *label = [NSTextField labelWithString:title];
-    label.font = [NSFont boldSystemFontOfSize:NSFont.systemFontSize];
-    return label;
-}
-
-- (NSTextField *)note:(NSString *)text
-{
-    NSTextField *n = [NSTextField labelWithString:text];
-    n.font = [NSFont systemFontOfSize:NSFont.smallSystemFontSize];
-    n.textColor = NSColor.secondaryLabelColor;
-    return n;
-}
-
-- (NSPopUpButton *)popUpForKey:(const char *)key fallback:(int)def names:(const char *(*)(int))names
-{
-    NSPopUpButton *popup = [[NSPopUpButton alloc] init];
-    for (int i = 0; names(i); i++) [popup addItemWithTitle:[NSString stringWithUTF8String:names(i)]];
-    NSInteger current = a2600session_get_int(_session, key, def);
-    if (current < 0 || current >= (NSInteger)popup.numberOfItems) current = def;
-    [popup selectItemAtIndex:current];
-    popup.identifier = @(key);
-    popup.target = self;
-    popup.action = @selector(settingChanged:);
-    return popup;
-}
-
-- (NSButton *)checkBoxForKey:(const char *)key title:(NSString *)title fallback:(int)def
-{
-    NSButton *box = [NSButton checkboxWithTitle:title target:self action:@selector(settingChanged:)];
-    box.state = a2600session_get_int(_session, key, def) ? NSControlStateValueOn : NSControlStateValueOff;
-    box.identifier = @(key);
-    return box;
-}
-
-- (void)volumeChanged:(NSSlider *)sender
-{
-    a2600session_set_volume(_session, (int)sender.integerValue);
-}
-
-- (void)settingChanged:(id)sender
-{
-    NSControl *control = sender;
-    const char *key = [control.identifier UTF8String];
-    int value;
-
-    if ([control isKindOfClass:[NSPopUpButton class]])
-        value = (int)((NSPopUpButton *)control).indexOfSelectedItem;
-    else
-        value = ((NSButton *)control).state == NSControlStateValueOn ? 1 : 0;
-
-    a2600session_set_int(_session, key, value);
-    if (!strcmp(key, "fujinet_external"))
-        _externalField.enabled = value != 0;
-    _sessionDirty = YES;
-}
-
-/* The external-FujiNet address: valid text (or none, meaning
- * 127.0.0.1:11504) is saved; anything else is shown in red and not saved. */
-- (BOOL)externalAddrValid
-{
-    NSString *text = [_externalField.stringValue
-        stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    char host[64];
-    int port;
-    if (a2600session_parse_hostport(text.UTF8String, host, sizeof host, &port) != 0) {
-        _externalField.textColor = NSColor.systemRedColor;
-        return NO;
-    }
-    _externalField.textColor = NSColor.controlTextColor;
-    if (strcmp(a2600session_get_str(_session, "fujinet_external_addr", ""), text.UTF8String) != 0) {
-        a2600session_set_str(_session, "fujinet_external_addr", text.UTF8String);
-        _sessionDirty = YES;
-    }
-    return YES;
-}
-
-- (void)externalAddrChanged:(id)sender
-{
-    (void)sender;
-    [self externalAddrValid];
-}
-
-/* A bad address keeps the Settings window open. */
-- (BOOL)windowShouldClose:(NSWindow *)sender
-{
-    if (sender != _settingsWindow) return YES;
-    [_settingsWindow makeFirstResponder:nil]; /* commit a field edit */
-    if (_externalField.enabled == NO || [self externalAddrValid]) return YES;
-    [self alert:@"That is not an address:port" text:@"Example: 127.0.0.1:11504"];
-    return NO;
-}
+/* ---- settings (SettingsWindow.m) --------------------------------------------- */
 
 - (void)showSettings:(id)sender
 {
     (void)sender;
-    if (_settingsWindow) {
-        [_settingsWindow makeKeyAndOrderFront:nil];
-        return;
+    if (!_settings) {
+        __weak A2600AppDelegate *weakSelf = self;
+        _settings = [[A2600SettingsWindow alloc] initWithSession:_session];
+        _settings.onControls = ^(BOOL open) { [weakSelf controls:open]; };
+        _settings.onInput = ^{ [weakSelf refreshControllers]; };
+        _settings.onWebUI = ^{ [weakSelf openWebUI:nil]; };
+        _settings.onRestart = ^{ [weakSelf restartSession]; };
     }
-
-    NSSlider *volume = [NSSlider sliderWithValue:a2600session_get_int(_session, "volume", 100)
-                                        minValue:0 maxValue:100 target:self action:@selector(volumeChanged:)];
-    [volume.widthAnchor constraintEqualToConstant:220].active = YES;
-
-    _externalField = [NSTextField textFieldWithString:@(
-        a2600session_get_str(_session, "fujinet_external_addr", ""))];
-    _externalField.placeholderString = @"127.0.0.1:11504";
-    _externalField.preferredMaxLayoutWidth = 240;
-    _externalField.enabled = a2600session_get_int(_session, "fujinet_external", 0) != 0;
-    _externalField.target = self;
-    _externalField.action = @selector(externalAddrChanged:);
-    [_externalField.cell setSendsActionOnEndEditing:YES];
-
-    NSArray<NSArray<NSView *> *> *rows = @[
-        @[ [self sectionLabel:@"Machine"], [self note:@"applied by restarting the session"] ],
-        @[ [NSTextField labelWithString:@"TV format"],
-           [self popUpForKey:"tv_format" fallback:A2600_TV_AUTO names:a2600_tv_format_name] ],
-        @[ [NSTextField labelWithString:@"Volume"], volume ],
-        @[ [self sectionLabel:@"Host"], [self note:@"applied by restarting the session"] ],
-        @[ [NSTextField labelWithString:@""], [self checkBoxForKey:"enable_fujinet" title:@"Enable FujiNet" fallback:1] ],
-        @[ [NSTextField labelWithString:@""],
-           [self checkBoxForKey:"fujinet_external" title:@"Use external FujiNet" fallback:0] ],
-        @[ [NSTextField labelWithString:@"Address:port"], _externalField ],
-        @[ [NSTextField labelWithString:@""], [self checkBoxForKey:"enable_audio" title:@"Audio" fallback:1] ],
-    ];
-
-    NSGridView *grid = [NSGridView gridViewWithViews:rows];
-    grid.rowSpacing = 8;
-    grid.columnSpacing = 12;
-    [grid columnAtIndex:0].xPlacement = NSGridCellPlacementTrailing;
-
-    NSStackView *root = [NSStackView stackViewWithViews:@[grid]];
-    root.orientation = NSUserInterfaceLayoutOrientationVertical;
-    root.alignment = NSLayoutAttributeLeading;
-    root.edgeInsets = NSEdgeInsetsMake(16, 16, 16, 16);
-
-    _settingsWindow = [[NSWindow alloc]
-        initWithContentRect:NSMakeRect(0, 0, 600, 480)
-                  styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable
-                    backing:NSBackingStoreBuffered
-                      defer:NO];
-    _settingsWindow.title = @"Settings";
-    _settingsWindow.releasedWhenClosed = NO;
-    _settingsWindow.delegate = self;
-
-    /* the machine and host settings over a strip with the Help button */
-    NSButton *helpBtn = A2600HelpButton(@"prefs/Machine");
-    NSStackView *wrap = [NSStackView stackViewWithViews:@[root, helpBtn]];
-    wrap.orientation = NSUserInterfaceLayoutOrientationVertical;
-    wrap.alignment = NSLayoutAttributeLeading;
-    wrap.edgeInsets = NSEdgeInsetsMake(0, 16, 12, 16);
-    const NSSize fit = [wrap fittingSize];
-    const CGFloat machineH = fit.height > 330 ? fit.height : 330;
-    NSView *machineView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 580, machineH)];
-    [wrap setFrame:NSMakeRect(0, machineH - fit.height, fit.width, fit.height)];
-    /* AppKit resizes a tab's view to the tab; the options stay at the top */
-    [wrap setAutoresizingMask:NSViewMinYMargin];
-    [machineView addSubview:wrap];
-
-    __weak A2600AppDelegate *weakSelf = self;
-    [_inputPane stop];
-    _inputPane = [[A2600InputPane alloc]
-        initWithSession:_session
-               controls:^(BOOL open) {
-                   A2600AppDelegate *strong = weakSelf;
-                   if (!strong) return;
-                   if (open) {
-                       [strong->_controllers show];
-                   } else {
-                       [strong->_controllers refresh];
-                       [strong showToast:@"Default controls restored"];
-                   }
-               }
-                changed:^{
-                    A2600AppDelegate *strong = weakSelf;
-                    if (strong) [strong->_controllers refresh];
-                }
-                restart:^{
-                    A2600AppDelegate *strong = weakSelf;
-                    if (strong) strong->_sessionDirty = YES;
-                }];
-
-    NSTabView *tabs = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 600, 480)];
-    tabs.delegate = self;
-    NSTabViewItem *machineItem = [[NSTabViewItem alloc] initWithIdentifier:@"machine"];
-    machineItem.label = @"Machine";
-    machineItem.view = machineView;
-    [tabs addTabViewItem:machineItem];
-    NSTabViewItem *inputItem = [[NSTabViewItem alloc] initWithIdentifier:@"input"];
-    inputItem.label = @"Input";
-    inputItem.view = _inputPane.view;
-    [tabs addTabViewItem:inputItem];
-    _settingsWindow.contentView = tabs;
-    A2600SetHelpContext(_settingsWindow, @"prefs/Machine");
-    [_settingsWindow center];
-
-    [_settingsWindow makeKeyAndOrderFront:nil];
+    [_settings show];
 }
 
-/* Command+? and the Help button follow the tab. */
-- (void)tabView:(NSTabView *)tabView didSelectTabViewItem:(NSTabViewItem *)item
+/* The Settings window's Open Controllers and Reset Controls. */
+- (void)controls:(BOOL)open
 {
-    (void)tabView;
-    A2600SetHelpContext(_settingsWindow, [item.identifier isEqual:@"input"] ? @"prefs/Input" : @"prefs/Machine");
+    if (open) {
+        [_controllers show];
+        return;
+    }
+    [_controllers refresh];
+    [self showToast:@"Default controls restored"];
+}
+
+- (void)refreshControllers { [_controllers refresh]; }
+
+- (void)restartSession
+{
+    if (_terminating) return;
+    a2600session_start_opts opts;
+    a2600session_settings_flush(_session);
+    a2600session_default_opts(_session, &opts);
+    a2600session_stop(_session);
+    if (a2600session_start(_session, &opts) != 0)
+        [self alert:@"Could not start" text:@(a2600session_last_error(_session))];
 }
 
 - (void)windowWillClose:(NSNotification *)note
 {
-    if (note.object == _logWindow) {
-        [_logTimer invalidate];
-        _logTimer = nil;
-        return;
-    }
-    if (note.object != _settingsWindow) return;
-    [_settingsWindow makeFirstResponder:nil]; /* commit a field edit */
-    [_inputPane stop];
-    _inputPane = nil;
-    if (!_sessionDirty) return;
-    _sessionDirty = NO;
-
-    a2600session_start_opts o;
-    a2600session_settings_flush(_session);
-    a2600session_default_opts(_session, &o);
-    a2600session_stop(_session);
-    if (a2600session_start(_session, &o) != 0)
-        [self alert:@"Could not start" text:[NSString stringWithUTF8String:a2600session_last_error(_session)]];
+    if (note.object != _logWindow) return;
+    [_logTimer invalidate];
+    _logTimer = nil;
 }
 
 /* ---- FujiNet console log ------------------------------------------------------- */
